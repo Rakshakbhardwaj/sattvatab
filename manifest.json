@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SattvaTab — Work & Chill TV Dashboard",
   "version": "1.0.0",
-  "description": "Zero-dependency TV-style New Tab dashboard with independent Work & Chill modes, free-layout resizable widgets, video wallpapers, and quick Gmail access.",
+  "description": "Zero-dependency New-style New Tab dashboard with independent Work & Chill modes, free-layout resizable widgets, video wallpapers, and quick Gmail access.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
