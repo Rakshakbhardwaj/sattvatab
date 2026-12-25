@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Tab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-mode="work">
+  <!-- Background Layer: Video, Custom Image, or Procedural 3D Parallax Canvas -->
+  <div id="wallpaper-stage">
+    <canvas id="parallax-canvas"></canvas>
+    <video id="bg-video" autoplay loop muted playsinline></video>
+    <div id="bg-image"></div>
+    <!-- Foreground Horizon Silhouette for Chill Mode Depth Clock -->
+    <div id="horizon-foreground" aria-hidden="true"></div>
+    <div id="wallpaper-vignette"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-bar">
+    <!-- Top-Left: Chill vs Work Switcher -->
+    <div class="mode-switcher glass-pill" role="tablist" aria-label="Workspace Mode">
+      <button id="btn-mode-chill" class="mode-btn" data-mode="chill">
+        <span class="mode-dot"></span> Chill
+      </button>
+      <button id="btn-mode-work" class="mode-btn active" data-mode="work">
+        <span class="mode-dot"></span> Work
+      </button>
+    </div>
+
+    <!-- Top-Right: Gmail Account Pill + Add Widget + Mode Settings -->
+    <div class="top-actions">
+      <button id="gmail-pill" class="glass-pill gmail-pill" title="Open Gmail / Configure Account">
+        <span class="gmail-avatar" id="gmail-avatar">G</span>
+        <span class="gmail-info">
+          <strong id="gmail-address">Gmail</strong>
+          <small id="gmail-sub">Quick Inbox</small>
+        </span>
+      </button>
+
+      <button id="btn-add-widget" class="glass-pill icon-pill" title="Add Widget (Built-in or Internet URL/Embed)">
+        + Widget
+      </button>
+
+      <button id="btn-settings" class="glass-pill icon-pill" title="Customize Current Mode (Video Wallpaper, Clock, Layout)">
+        ⚙ Settings
+      </button>
+
+      <button id="btn-theme-toggle" class="glass-pill icon-pill" title="Toggle Dark / Light Chrome">☾</button>
+    </div>
+  </header>
+
+  <!-- Hero Clock (Centered huge depth clock in Chill, minimal top clock in Work) -->
+  <section id="hero-clock-wrap" class="hero-clock-wrap">
+    <div id="clock-date" class="clock-date">Thursday 17 December • 23°C</div>
+    <div id="clock-time" class="clock-time">9:21</div>
+  </section>
+
+  <!-- Smart Search Bar -->
+  <section id="search-wrap" class="search-wrap">
+    <form id="search-form" class="search-bar glass-panel" autocomplete="off">
+      <span class="search-icon">⌕</span>
+      <input
+        id="search-input"
+        type="text"
+        placeholder="Search Google, type a URL, or jump to @gmail, @yt, @gh..."
+      />
+      <span class="search-hint" id="search-engine-badge">Google</span>
+    </form>
+  </section>
+
+  <!-- Free-Positionable, Multi-Size Widget Canvas -->
+  <main id="widget-canvas" class="widget-canvas" aria-label="Dashboard Widgets"></main>
+
+  <!-- Bottom Floating macOS/tvOS Dock -->
+  <footer class="dock-container">
+    <div class="dock-bar glass-panel" id="app-dock">
+      <!-- App icons injected dynamically -->
+    </div>
+  </footer>
+
+  <!-- Context Menu for Dock & Widgets -->
+  <div id="context-menu" class="context-menu glass-panel hidden">
+    <button data-action="edit">✎ Edit</button>
+    <button data-action="resize" id="ctx-resize-btn">⤢ Cycle Size</button>
+    <button data-action="delete" class="danger">✕ Remove</button>
+  </div>
+
+  <!-- Settings Modal (Independent per Mode: Work vs Chill) -->
+  <dialog id="settings-modal" class="modal glass-panel">
+    <div class="modal-header">
+      <h2>Customize <span id="settings-mode-label">Work</span> Mode</h2>
+      <button class="close-modal" data-close="settings-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Background Type (Saved separately for Work & Chill)</label>
+        <select id="set-bg-type">
+          <option value="preset">Animated 3D Parallax Scene (Built-in)</option>
+          <option value="video-file">Local Video Wallpaper (.mp4 / .webm)</option>
+          <option value="video-url">Video URL (.mp4 / .webm)</option>
+          <option value="image-url">Custom Image URL</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="group-video-file">
+        <label>Upload Local Video (Stored offline in IndexedDB)</label>
+        <input type="file" id="set-video-file" accept="video/mp4,video/webm,video/ogg" />
+        <small class="hint">Supports high-res looping 4K/1080p local videos per mode.</small>
+      </div>
+
+      <div class="form-group" id="group-bg-url">
+        <label>Media URL</label>
+        <input type="url" id="set-bg-url" placeholder="https://example.com/loop.mp4" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Parallax Intensity</label>
+          <input type="range" id="set-parallax" min="0" max="40" value="18" />
+        </div>
+        <div class="form-group">
+          <label>Video/Wallpaper Dimming</label>
+          <input type="range" id="set-dim" min="0" max="70" value="15" />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Clock Format</label>
+          <select id="set-clock-format">
+            <option value="12">12-Hour (9:21)</option>
+            <option value="24">24-Hour (21:21)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Clock Scale</label>
+          <input type="range" id="set-clock-size" min="40" max="220" value="100" />
+        </div>
+        <div class="form-group">
+          <label>Clock Opacity</label>
+          <input type="range" id="set-clock-opacity" min="20" max="100" value="95" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Show Center Search Bar</label>
+          <input type="checkbox" id="set-show-search" checked />
+        </div>
+        <div class="form-group">
+          <label>Snap Widgets to 20px Grid</label>
+          <input type="checkbox" id="set-grid-snap" checked />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="form-group">
+        <label>Gmail Account Email (for quick screen badge & direct account link)</label>
+        <input type="email" id="set-gmail-email" placeholder="yourname@gmail.com" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-reset-mode" class="btn-secondary">Reset Current Mode Layout</button>
+      <button id="btn-save-settings" class="btn-primary">Save Settings</button>
+    </div>
+  </dialog>
+
+  <!-- Add Widget Modal (Built-in + Any Internet URL / Embed / HTML Widget) -->
+  <dialog id="add-widget-modal" class="modal glass-panel">
+    <div class="modal-header">
+      <h2>Add Widget to <span id="add-widget-mode-label">Work</span></h2>
+      <button class="close-modal" data-close="add-widget-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Widget Type</label>
+        <select id="new-widget-type">
+          <option value="todo">Free To-Do Checklist (Light Frosted)</option>
+          <option value="note-yellow">Sticky Note (Warm Yellow)</option>
+          <option value="note-green">Sticky Note (Soft Sage Green)</option>
+          <option value="folder">App Folder (2x2 Mini App Grid)</option>
+          <option value="clock">World Clock & Weather Card</option>
+          <option value="gmail">Gmail Quick Inbox Card</option>
+          <option value="media">Keep Watching Media Strip / Card</option>
+          <option value="web-embed">🌐 Internet Widget / Web URL (iframe)</option>
+          <option value="html-snippet">🧩 Custom HTML/JS Embed Code (from web)</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Widget Title</label>
+          <input type="text" id="new-widget-title" placeholder="e.g. Spotify Mini, Calendar, Tasks" />
+        </div>
+        <div class="form-group">
+          <label>Widget Size</label>
+          <select id="new-widget-size">
+            <option value="1x1">Small Square (1x1)</option>
+            <option value="2x1">Wide Horizontal (2x1)</option>
+            <option value="1x2">Tall Vertical (1x2)</option>
+            <option value="2x2">Large Square (2x2)</option>
+            <option value="3x1">TV Media Strip (3x1)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group hidden" id="group-web-url">
+        <label>Internet Widget URL (Weather, Pomodoro, Notion, Calendar, Stock Ticker, etc.)</label>
+        <input type="url" id="new-widget-url" placeholder="https://indify.co/widgets/... or any embeddable URL" />
+      </div>
+
+      <div class="form-group hidden" id="group-html-code">
+        <label>Paste Embed / Widget HTML Code from the Internet</label>
+        <textarea id="new-widget-html" rows="4" placeholder='<iframe src="..."></iframe> or custom widget HTML'></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="add-widget-modal">Cancel</button>
+      <button id="btn-create-widget" class="btn-primary">Add to Canvas</button>
+    </div>
+  </dialog>
+
+  <!-- Add / Edit Dock App Modal -->
+  <dialog id="dock-modal" class="modal glass-panel">
+    <div class="modal-header">
+      <h2 id="dock-modal-title">Add App to Dock</h2>
+      <button class="close-modal" data-close="dock-modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Paste Website URL (Auto-fetches Title & Favicon)</label>
+        <input type="url" id="dock-app-url" placeholder="https://mail.google.com" required />
+      </div>
+      <div class="form-group">
+        <label>App Name</label>
+        <input type="text" id="dock-app-title" placeholder="Auto-filled from URL..." />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" data-close="dock-modal">Cancel</button>
+      <button id="btn-save-dock-app" class="btn-primary">Save App</button>
+    </div>
+  </dialog>
+  <!-- Per-Widget Inspector (Size Pills + Surface Style: Glass / Dark / Clear + Remove) -->
+  <div id="widget-inspector" class="widget-inspector glass-panel hidden" role="dialog" aria-label="Widget Settings">
+    <div class="inspector-title">Widget Accounts & Appearance</div>
+    <div class="inspector-section">
+      <div class="inspector-label">Size</div>
+      <div class="inspector-pills" id="inspector-sizes">
+        <button type="button" data-size="2x2">2×2</button>
+        <button type="button" data-size="2x4">2×4</button>
+        <button type="button" data-size="4x2">4×2</button>
+        <button type="button" data-size="4x4">4×4</button>
+      </div>
+    </div>
+    <div class="inspector-section">
+      <div class="inspector-label">Surface</div>
+      <div class="inspector-pills" id="inspector-surfaces">
+        <button type="button" data-surface="glass">Glass</button>
+        <button type="button" data-surface="dark">Dark</button>
+        <button type="button" data-surface="clear">Clear</button>
+      </div>
+    </div>
+    <div class="inspector-section" id="inspector-accounts-wrap">
+      <div class="inspector-label">Accounts (one per line for Gmail / Drive)</div>
+      <textarea id="inspector-accounts" rows="3" placeholder="primary@gmail.com&#10;work@gmail.com"></textarea>
+    </div>
+    <button type="button" id="inspector-remove-btn" class="inspector-remove">Remove widget</button>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
